@@ -109,3 +109,148 @@ times1.0
 times1.0
 times0.5
 times1.0=0.25
+
+
+
+import re
+from collections import defaultdict
+
+def preprocess_corpus(corpus):
+    """
+    Preprocesses the corpus by adding start and end tokens to each sentence.
+    It also converts text to lowercase and removes punctuation.
+
+    Args:
+        corpus (list of str): A list of sentences.
+
+    Returns:
+        list of str: A list of preprocessed sentences.
+    """
+    processed_corpus = []
+    for sentence in corpus:
+        # Convert to lowercase
+        sentence = sentence.lower()
+        # Remove punctuation, but keep spaces
+        sentence = re.sub(r'[^\w\s]', '', sentence)
+        # Add start and end tokens
+        processed_sentence = f"<s> {sentence} </s>"
+        processed_corpus.append(processed_sentence)
+    return processed_corpus
+
+def create_bigram_model(processed_corpus):
+    """
+    Generates bigram and unigram counts from the processed corpus.
+
+    Args:
+        processed_corpus (list of str): A list of preprocessed sentences.
+
+    Returns:
+        tuple: A tuple containing two defaultdict objects:
+               - bigram_counts (defaultdict): Counts of all bigrams.
+               - unigram_counts (defaultdict): Counts of all unigrams.
+    """
+    bigram_counts = defaultdict(int)
+    unigram_counts = defaultdict(int)
+    
+    for sentence in processed_corpus:
+        tokens = sentence.split()
+        
+        # Calculate unigram counts
+        for word in tokens:
+            unigram_counts[word] += 1
+        
+        # Calculate bigram counts
+        for i in range(len(tokens) - 1):
+            bigram = (tokens[i], tokens[i+1])
+            bigram_counts[bigram] += 1
+            
+    return bigram_counts, unigram_counts
+
+def calculate_bigram_probability(bigram, bigram_counts, unigram_counts):
+    """
+    Calculates the probability of a bigram using Maximum Likelihood Estimation.
+    
+    P(w_i | w_{i-1}) = C(w_{i-1}, w_i) / C(w_{i-1})
+
+    Args:
+        bigram (tuple): The bigram (w_{i-1}, w_i) for which to calculate probability.
+        bigram_counts (defaultdict): Frequency counts of bigrams.
+        unigram_counts (defaultdict): Frequency counts of unigrams.
+
+    Returns:
+        float: The probability of the bigram. Returns 0 if either count is zero.
+    """
+    preceding_word = bigram[0]
+    if unigram_counts[preceding_word] == 0:
+        return 0.0
+    
+    return bigram_counts[bigram] / unigram_counts[preceding_word]
+
+def calculate_sentence_probability(sentence, bigram_counts, unigram_counts):
+    """
+    Calculates the probability of a sentence using the bigram model.
+
+    Args:
+        sentence (str): The sentence to calculate the probability for.
+        bigram_counts (defaultdict): Frequency counts of bigrams from the corpus.
+        unigram_counts (defaultdict): Frequency counts of unigrams from the corpus.
+
+    Returns:
+        float: The probability of the sentence.
+    """
+    # Preprocess the input sentence just like the corpus
+    sentence = f"<s> {sentence.lower()} </s>"
+    tokens = sentence.split()
+    
+    sentence_probability = 1.0
+    
+    for i in range(len(tokens) - 1):
+        current_bigram = (tokens[i], tokens[i+1])
+        prob = calculate_bigram_probability(current_bigram, bigram_counts, unigram_counts)
+        sentence_probability *= prob
+        
+    return sentence_probability
+
+# Main part of the program
+if __name__ == "__main__":
+    # Define a sample corpus
+    my_corpus = [
+        "I am a student.",
+        "He is a teacher.",
+        "The student is a boy.",
+        "The teacher is a man."
+    ]
+    
+    # 1. Preprocess the corpus
+    processed_corpus = preprocess_corpus(my_corpus)
+    print("Processed Corpus:")
+    for sent in processed_corpus:
+        print(sent)
+    print("\n" + "="*30 + "\n")
+    
+    # 2. Create the bigram model
+    bigram_counts, unigram_counts = create_bigram_model(processed_corpus)
+    print("Unigram Counts:")
+    print(unigram_counts)
+    print("\nBigram Counts:")
+    print(bigram_counts)
+    print("\n" + "="*30 + "\n")
+    
+    # 3. Calculate and print probabilities for some bigrams
+    print("Bigram Probabilities:")
+    print(f"P('am' | 'i') = {calculate_bigram_probability(('i', 'am'), bigram_counts, unigram_counts):.4f}")
+    print(f"P('student' | 'a') = {calculate_bigram_probability(('a', 'student'), bigram_counts, unigram_counts):.4f}")
+    print(f"P('teacher' | 'a') = {calculate_bigram_probability(('a', 'teacher'), bigram_counts, unigram_counts):.4f}")
+    print("\n" + "="*30 + "\n")
+    
+    # 4. Calculate the probability of a new sentence
+    new_sentence = "I am a boy."
+    sentence_prob = calculate_sentence_probability(new_sentence, bigram_counts, unigram_counts)
+    print(f"Probability of the sentence '{new_sentence}': {sentence_prob:.4f}")
+    
+    # Note: A probability of 0 often means a bigram was not seen in the corpus.
+    # This is a key limitation of simple bigram models, which is solved by techniques like smoothing.
+    
+    new_sentence_unseen = "I am a girl."
+    unseen_prob = calculate_sentence_probability(new_sentence_unseen, bigram_counts, unigram_counts)
+    print(f"Probability of the sentence '{new_sentence_unseen}': {unseen_prob:.4f}")
