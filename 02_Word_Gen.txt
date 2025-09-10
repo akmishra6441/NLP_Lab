@@ -1,63 +1,57 @@
-from collections import defaultdict
+import nltk
+from nltk.stem import WordNetLemmatizer
 
-def generate_word_forms(root, add_delete_table):
+def lemmatize_words(words_list):
     """
-    Generates word forms from a given root and a set of add-delete rules.
+    Finds the root word (lemma) for each word in a list using a lemmatizer.
 
-    This function simulates the process of word formation by taking a root word
-    and applying rules to add suffixes.
+    This function is more sophisticated than simple stemming, as it uses
+    lexical knowledge to determine the correct base form of a word.
 
     Args:
-        root (str): The root word to start from.
-        add_delete_table (dict): A dictionary of rules where keys are suffixes to
-                                 delete and values are suffixes to add. For word generation,
-                                 we use the values (suffixes to add) to create new forms.
+        words_list (list): A list of words to be lemmatized.
 
     Returns:
-        list of str: A list of generated word forms.
+        list: A list of the lemmatized words.
     """
-    # Normalize the root to lowercase
-    normalized_root = root.lower()
-    generated_forms = []
+    # Initialize the WordNet Lemmatizer
+    lemmatizer = WordNetLemmatizer()
+    lemmatized_forms = []
 
-    print(f"Generating word forms for the root: '{normalized_root}'")
-    # For generation, we use the 'add_suffix' part of the rules
-    for add_suffix in set(add_delete_table.values()):
-        # Exclude empty strings to avoid adding nothing
-        if add_suffix:
-            new_word = normalized_root + add_suffix
-            generated_forms.append(new_word)
-            print(f"  - Generated form: '{new_word}' by adding suffix '{add_suffix}'")
+    print("--- Applying Lemmatization Rules ---")
+    for word in words_list:
+        # A simple approach is to use a default POS tag (e.g., 'v' for verb).
+        # To be more accurate, you would use a POS tagger first.
+        # Example 1: Noun lemmatization
+        lemma_n = lemmatizer.lemmatize(word, pos='n') 
+        
+        # Example 2: Verb lemmatization
+        lemma_v = lemmatizer.lemmatize(word, pos='v')
 
-    return generated_forms
+        print(f"Original word: '{word}'")
+        print(f"  - Lemma (as noun): '{lemma_n}'")
+        print(f"  - Lemma (as verb): '{lemma_v}'")
+        
+        # We will use the verb lemma for the final list as it's a common case for these examples
+        lemmatized_forms.append(lemma_v)
+            
+    return lemmatized_forms
 
 # Main part of the program
 if __name__ == "__main__":
-    # A simple, hard-coded add-delete table for common English suffixes
-    # Note: The keys (delete suffixes) are now for context; the values (add suffixes)
-    # are what we'll use to generate new words.
-    add_delete_table = {
-        "ing": "",    # running -> run
-        "es": "s",    # taxis -> taxis (corrected 'es' to 's' for simple plural)
-        "s": "s",     # cats -> cats
-        "ed": "ed",   # jumped -> jumped
-        "ies": "y",   # flies -> fly
-        "ly": "ly",   # happily -> happily
-    }
-    
-    # Updated the table for generating purposes, the reverse is not always a direct inverse
-    generation_table = {
-        "s": "s",
-        "ed": "ed",
-        "ing": "ing",
-        "ly": "ly",
-        "er": "er" # Add a new suffix for demonstration
-    }
+    # Ensure the WordNet corpus is downloaded for the lemmatizer to work.
+    # You only need to do this once.
+    try:
+        nltk.data.find('corpora/wordnet.zip')
+    except nltk.downloader.DownloadError:
+        print("Downloading 'wordnet' corpus...")
+        nltk.download('wordnet')
 
-    # Test words (roots)
-    roots_to_generate = ["jump", "cat", "happi"]
+    # Test words
+    # These words demonstrate the power of lemmatization over simple stemming.
+    # For example, 'geese' is correctly handled, unlike a basic stemmer.
+    words_to_lemmatize = ["running", "cats", "flies", "geese", "jumped"]
     
-    print("--- Generating Word Forms ---")
-    for root in roots_to_generate:
-        generated_forms = generate_word_forms(root, generation_table)
-        print(f"Root word: '{root}' | Generated forms: {generated_forms}\n")
+    final_lemmas = lemmatize_words(words_to_lemmatize)
+    print("\n--- Final Lemmatized Forms ---")
+    print(final_lemmas)
