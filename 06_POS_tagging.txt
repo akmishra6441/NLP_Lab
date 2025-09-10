@@ -1,0 +1,148 @@
+ The Hidden Markov Model (HMM) provides a powerful statistical framework for tasks like Part-of-Speech (POS) tagging.
+
+Before diving into the code, let's break down the theory behind the experiment.
+
+Theoretical Explanation
+What is Part-of-Speech (POS) Tagging?
+POS tagging is the process of assigning a grammatical category, or "part of speech," to each word in a sentence. For example, in the sentence "The cat sat," the tags would be: The (Determiner), cat (Noun), sat (Verb).
+
+What is a Hidden Markov Model (HMM)?
+An HMM is a statistical model that describes a system with unobservable, or "hidden," states that can only be inferred through a sequence of observable outputs. . In the context of POS tagging:
+
+Hidden States: The sequence of POS tags for a given sentence (e.g., DET, NN, VBD). You don't directly see these tags in the raw text.
+
+Observations: The actual words in the sentence (e.g., The, cat, sat). These are the observable outputs.
+
+The goal of an HMM tagger is to find the most likely sequence of hidden states (tags) given a sequence of observations (words). To do this, an HMM relies on two key probability matrices that you will calculate in this experiment.
+
+1. Transition Matrix
+The Transition Matrix represents the probability of moving from one hidden state (a tag) to another. It answers the question: "Given that the previous word had tag T{i−1} , what is the probability that the current word will have tag T {i} ?"
+
+The formula is based on simple frequency counts:
+
+P(T{i} ∣ T {i−1}) =  C( T{i-1}, T{i})
+​                     _______________
+                      C(T{i-1})
+Where:
+C(T{i-1},T{i}) is the number of times the tag T{i-1} is followed by tag T{i}.
+
+C(T{i-1}) is the number of times the tag T{i} appears in the corpus. 
+
+A special <s> tag is often used to represent the start of a sentence, allowing you to calculate the probability of the first tag.
+
+2. Emission Matrix
+The Emission Matrix represents the probability of a specific observation (a word) being generated from a hidden state (a tag). It answers the question: "Given that a word has tag T{i}, what is the probability that the word is W{i}?
+
+The formula is also based on frequency counts:
+
+P(W{i} | T{i}) = C(W{i},T{i})
+                 _______________
+                 C(T{i})
+
+Where:
+
+C(W{I},T{I}) is the number of times the word w{i} is seen with tag T{i}.
+
+C(T{I}) is the number of tmes tag T{i} appears on corpus 
+
+
+By calculating these two matrices from a large, pre-tagged corpus, you are essentially training a statistical model that can then be used to predict the POS tags for new, untagged sentences.
+
+
+
+
+
+
+import re
+from collections import defaultdict
+
+def calculate_hmm_matrices(corpus):
+    """
+    Calculates the Transition and Emission matrices for a Hidden Markov Model
+    from a pre-tagged corpus.
+
+    Args:
+        corpus (list of list of tuple): A list of sentences, where each sentence
+                                       is a list of (word, tag) tuples.
+
+    Returns:
+        tuple: A tuple containing two defaultdict objects:
+               - transition_matrix (defaultdict): Probabilities P(T_i | T_{i-1}).
+               - emission_matrix (defaultdict): Probabilities P(W_i | T_i).
+    """
+    # Initialize dictionaries to store counts
+    transition_counts = defaultdict(int)
+    tag_counts = defaultdict(int)
+    emission_counts = defaultdict(int)
+    word_given_tag_counts = defaultdict(int)
+    
+    # Iterate through the corpus to collect all the necessary counts
+    for sentence in corpus:
+        # Add a start tag for each sentence to calculate the probability of the first tag
+        previous_tag = "<s>"
+        tag_counts[previous_tag] += 1
+        
+        for word, tag in sentence:
+            # Clean and normalize the word (e.g., lowercase)
+            word = word.lower()
+            
+            # Count the occurrences of each tag
+            tag_counts[tag] += 1
+            
+            # Count the transitions from the previous tag to the current tag
+            transition_counts[(previous_tag, tag)] += 1
+            
+            # Count the emissions (word given tag)
+            word_given_tag_counts[(word, tag)] += 1
+            
+            # Update the previous tag for the next iteration
+            previous_tag = tag
+
+    # Calculate the Transition and Emission probabilities
+    transition_matrix = defaultdict(float)
+    emission_matrix = defaultdict(float)
+    
+    # Calculate transition probabilities P(T_i | T_{i-1})
+    for (prev_tag, current_tag), count in transition_counts.items():
+        if tag_counts[prev_tag] > 0:
+            transition_matrix[(prev_tag, current_tag)] = count / tag_counts[prev_tag]
+            
+    # Calculate emission probabilities P(W_i | T_i)
+    for (word, tag), count in word_given_tag_counts.items():
+        if tag_counts[tag] > 0:
+            emission_matrix[(word, tag)] = count / tag_counts[tag]
+            
+    return transition_matrix, emission_matrix
+
+# Main part of the program
+if __name__ == "__main__":
+    # Define a small, pre-tagged corpus for demonstration
+    # Tags used:
+    # NNP: Proper Noun
+    # NN: Noun, singular or mass
+    # VBD: Verb, past tense
+    # DT: Determiner
+    # IN: Preposition or subordinating conjunction
+    # JJ: Adjective
+    # RB: Adverb
+    
+    sample_corpus = [
+        [("I", "NNP"), ("am", "VBD"), ("a", "DT"), ("student", "NN")],
+        [("He", "NNP"), ("is", "VBD"), ("a", "DT"), ("teacher", "NN")],
+        [("She", "NNP"), ("went", "VBD"), ("to", "IN"), ("school", "NN")],
+        [("The", "DT"), ("weather", "NN"), ("is", "VBD"), ("very", "RB"), ("nice", "JJ")]
+    ]
+    
+    # Calculate the matrices
+    transition_probs, emission_probs = calculate_hmm_matrices(sample_corpus)
+    
+    # Print the calculated matrices
+    print("--- HMM Transition Matrix ---")
+    for (prev_tag, current_tag), prob in transition_probs.items():
+        print(f"P({current_tag} | {prev_tag}) = {prob:.4f}")
+        
+    print("\n" + "="*40 + "\n")
+    
+    print("--- HMM Emission Matrix ---")
+    for (word, tag), prob in emission_probs.items():
+        print(f"P('{word}' | {tag}) = {prob:.4f}")
