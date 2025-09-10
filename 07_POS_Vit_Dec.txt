@@ -1,0 +1,173 @@
+Viterbi decoding is a dynamic programming algorithm used to find the single most likely sequence of hidden states (in this case, POS tags) that produces a given sequence of observations (the words in a sentence). It is the standard algorithm for using a trained Hidden Markov Model (HMM) to perform POS tagging.
+
+The core idea of Viterbi is to avoid the computationally expensive task of evaluating every possible tag sequence. Instead, it systematically builds a table, known as the Viterbi table, to efficiently track the highest probability of reaching each state at each time step.
+
+How the Algorithm Works
+The Viterbi algorithm works in three main phases:
+
+Initialization: The algorithm starts with the first word of the sentence. For each possible starting tag (e.g., NNP, DT), it calculates the probability of that tag being the first tag in the sentence. This is done by multiplying the transition probability from the start-of-sentence tag <s> to the first possible tag, and the emission probability of the first word given that tag.
+
+Recursion: For each subsequent word in the sentence, and for each possible tag for that word, the algorithm calculates the most probable path to get to that tag. To do this, it looks at all possible tags for the previous word. It then chooses the tag that yields the highest cumulative probability, which is a product of:
+
+The Viterbi probability of the most likely path to the previous tag.
+
+The transition probability from the previous tag to the current tag.
+
+The emission probability of the current word given the current tag.
+
+The algorithm stores two pieces of information at each step for each tag:
+
+The maximum probability to reach that tag.
+
+A backpointer that remembers which previous tag led to this maximum probability.
+
+Termination and Backtracking: After the last word in the sentence is processed, the algorithm finds the final tag with the highest probability. It then uses the backpointers to trace back the path from the last tag to the first, reconstructing the most probable sequence of POS tags for the entire sentence.
+
+This dynamic programming approach ensures that a global optimum is found efficiently, making it practical for real-world applications.
+
+
+import re
+from collections import defaultdict
+
+def calculate_hmm_matrices(corpus):
+    """
+    Calculates the Transition and Emission matrices for a Hidden Markov Model
+    from a pre-tagged corpus.
+
+    Args:
+        corpus (list of list of tuple): A list of sentences, where each sentence
+                                       is a list of (word, tag) tuples.
+
+    Returns:
+        tuple: A tuple containing two defaultdict objects and a set of all tags:
+               - transition_matrix (defaultdict): Probabilities P(T_i | T_{i-1}).
+               - emission_matrix (defaultdict): Probabilities P(W_i | T_i).
+               - all_tags (set): All unique tags in the corpus.
+    """
+    # Initialize dictionaries to store counts
+    transition_counts = defaultdict(int)
+    tag_counts = defaultdict(int)
+    word_given_tag_counts = defaultdict(int)
+    all_tags = set()
+    
+    # Iterate through the corpus to collect all the necessary counts
+    for sentence in corpus:
+        # Add a start tag for each sentence
+        previous_tag = "<s>"
+        tag_counts[previous_tag] += 1
+        
+        for word, tag in sentence:
+            word = word.lower()
+            all_tags.add(tag)
+            
+            tag_counts[tag] += 1
+            transition_counts[(previous_tag, tag)] += 1
+            word_given_tag_counts[(word, tag)] += 1
+            
+            previous_tag = tag
+
+    # Calculate the Transition and Emission probabilities
+    transition_matrix = defaultdict(float)
+    emission_matrix = defaultdict(float)
+    
+    # Calculate transition probabilities P(T_i | T_{i-1})
+    for (prev_tag, current_tag), count in transition_counts.items():
+        if tag_counts[prev_tag] > 0:
+            transition_matrix[(prev_tag, current_tag)] = count / tag_counts[prev_tag]
+            
+    # Calculate emission probabilities P(W_i | T_i)
+    for (word, tag), count in word_given_tag_counts.items():
+        if tag_counts[tag] > 0:
+            emission_matrix[(word, tag)] = count / tag_counts[tag]
+            
+    return transition_matrix, emission_matrix, all_tags
+
+def viterbi_decode(sentence, transition_probs, emission_probs, all_tags):
+    """
+    Finds the most likely sequence of POS tags for a sentence using the Viterbi algorithm.
+
+    Args:
+        sentence (list of str): The words of the sentence to tag.
+        transition_probs (defaultdict): The HMM transition matrix.
+        emission_probs (defaultdict): The HMM emission matrix.
+        all_tags (set): A set of all possible tags in the model.
+
+    Returns:
+        list of str: The most probable sequence of tags.
+    """
+    # Normalize the input sentence to lowercase
+    normalized_sentence = [word.lower() for word in sentence]
+    
+    # Initialize Viterbi table and backpointers
+    viterbi_table = defaultdict(lambda: defaultdict(float))
+    backpointers = defaultdict(lambda: defaultdict(str))
+    
+    # Get all possible tags for the start of the sentence
+    possible_tags = all_tags.union(["<s>"])
+
+    # Initialization step
+    first_word = normalized_sentence[0]
+    for tag in possible_tags:
+        if tag != "<s>": # Only consider valid tags for the first word
+            viterbi_table[0][tag] = transition_probs[("<s>", tag)] * emission_probs[(first_word, tag)]
+            backpointers[0][tag] = "<s>"
+
+    # Recursion step
+    for i in range(1, len(normalized_sentence)):
+        current_word = normalized_sentence[i]
+        
+        for current_tag in all_tags:
+            max_prob = 0.0
+            best_prev_tag = ""
+            
+            for prev_tag in all_tags:
+                prob = viterbi_table[i-1][prev_tag] * transition_probs[(prev_tag, current_tag)] * emission_probs[(current_word, current_tag)]
+                
+                if prob > max_prob:
+                    max_prob = prob
+                    best_prev_tag = prev_tag
+            
+            viterbi_table[i][current_tag] = max_prob
+            backpointers[i][current_tag] = best_prev_tag
+
+    # Termination step: find the most likely final tag
+    max_prob = 0.0
+    last_tag = ""
+    last_word_index = len(normalized_sentence) - 1
+    
+    for tag in all_tags:
+        if viterbi_table[last_word_index][tag] > max_prob:
+            max_prob = viterbi_table[last_word_index][tag]
+            last_tag = tag
+
+    # Backtracking to find the best path
+    best_tag_sequence = [last_tag]
+    for i in range(last_word_index, 0, -1):
+        prev_tag = backpointers[i][best_tag_sequence[-1]]
+        best_tag_sequence.append(prev_tag)
+
+    return list(reversed(best_tag_sequence))
+
+
+# Main part of the program
+if __name__ == "__main__":
+    # Define a small, pre-tagged corpus for demonstration
+    sample_corpus = [
+        [("I", "NNP"), ("am", "VBD"), ("a", "DT"), ("student", "NN")],
+        [("He", "NNP"), ("is", "VBD"), ("a", "DT"), ("teacher", "NN")],
+        [("She", "NNP"), ("went", "VBD"), ("to", "IN"), ("school", "NN")],
+        [("The", "DT"), ("weather", "NN"), ("is", "VBD"), ("very", "RB"), ("nice", "JJ")]
+    ]
+    
+    # 1. Calculate the HMM matrices from the corpus
+    transition_probs, emission_probs, all_tags = calculate_hmm_matrices(sample_corpus)
+    
+    # 2. Define a new, untagged sentence
+    test_sentence = ["I", "am", "a", "teacher"]
+    
+    # 3. Use the Viterbi algorithm to predict the tags
+    predicted_tags = viterbi_decode(test_sentence, transition_probs, emission_probs, all_tags)
+    
+    # 4. Print the results
+    print("Test Sentence:", " ".join(test_sentence))
+    print("Predicted Tags:", predicted_tags)
