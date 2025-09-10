@@ -1,0 +1,111 @@
+To calculate bigram probabilities from a corpus and use them to find the probability of a sentence, follow these steps:
+
+Corpus Preparation: Start with a corpus of text. To handle sentence boundaries, add special tokens like <s> at the beginning and </s> at the end of each sentence. This helps in calculating the probability of the first and last words.
+
+Bigram Generation: A bigram is a sequence of two adjacent words. To create a list of all bigrams in your corpus, slide a window of size two over the text. For example, the sentence "I am a student" would yield the bigrams ("<s>", "I"), ("I", "am"), ("am", "a"), and ("a", "student").
+
+Frequency Counts: Create a frequency table or dictionary to store two types of counts:
+
+Unigram Counts (C(w_i)): The frequency of each individual word (w_i).
+
+Bigram Counts (C(w_i−1,w_i)): The frequency of each bigram (w_i−1,w_i).
+
+Probability Calculation: The probability of a bigram is a conditional probability. It is the probability of a word given the previous word. The formula is:
+
+P(w_i∣w_i−1)=
+fracC(w_i−1,w_i)C(w_i−1)
+
+Sentence Probability: To find the probability of an entire sentence (W=w_1,w_2,...,w_n) using a bigram model, multiply the probabilities of each bigram in the sentence. The formula is:
+
+$P(W) = P(w\_1 | \ | w\_n)$
+
+This is an application of the chain rule of probability, simplified by the assumption that the probability of a word depends only on the immediately preceding word (Markov assumption).
+
+Example Walkthrough
+Let's use a small corpus to illustrate the process.
+
+Corpus:
+Sentence 1: "I am a student."
+Sentence 2: "He is a teacher."
+
+Step 1: Corpus Preparation
+Add start and end tokens:
+<s> I am a student </s>
+<s> He is a teacher </s>
+
+Step 2 & 3: Bigram and Unigram Counts
+| Unigram (w_i) | Count (C(w_i)) |
+|---|---|
+| <s> | 2 |
+| I | 1 |
+| am | 1 |
+| a | 2 |
+| student | 1 |
+| </s> | 2 |
+| He | 1 |
+| is | 1 |
+| teacher | 1 |
+
+Bigram (w_i−1,w_i)	Count (C(w_i−1,w_i))
+(<s>, I)	1
+(I, am)	1
+(am, a)	1
+(a, student)	1
+(student, </s>)	1
+(<s>, He)	1
+(He, is)	1
+(is, a)	1
+(a, teacher)	1
+(teacher, </s>)	1
+
+Export to Sheets
+Step 4: Probability Calculation
+Let's find the probability of a few bigrams:
+
+$P(\\text{I} | \\text{\
+
+P(
+texta∣
+textam)=
+fracC(textam,texta)C(textam)=
+frac11=1.0
+
+P(
+textteacher∣
+texta)=
+fracC(texta,textteacher)C(texta)=
+frac12=0.5
+
+Step 5: Sentence Probability
+Now, let's calculate the probability of the sentence "I am a teacher".
+
+$P(\\text{I am a teacher}) = P(\\text{I} | \\text{\} | \\text{teacher})$
+
+$P(\\text{I} | \\text{\
+
+P(
+textam∣
+textI)=
+fracC(textI,am)C(textI)=
+frac11=1.0
+
+P(
+texta∣
+textam)=
+fracC(textam,a)C(textam)=
+frac11=1.0
+
+P(
+textteacher∣
+texta)=
+fracC(texta,teacher)C(texta)=
+frac12=0.5
+
+$P(\\text{\} | \\text{teacher}) = \\frac{C(\\text{teacher, \})}{C(\\text{teacher})} = \\frac{1}{1} = 1.0$
+
+P(
+textIamateacher)=0.5
+times1.0
+times1.0
+times0.5
+times1.0=0.25
