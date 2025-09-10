@@ -1,0 +1,63 @@
+from collections import defaultdict
+
+def generate_word_forms(root, add_delete_table):
+    """
+    Generates word forms from a given root and a set of add-delete rules.
+
+    This function simulates the process of word formation by taking a root word
+    and applying rules to add suffixes.
+
+    Args:
+        root (str): The root word to start from.
+        add_delete_table (dict): A dictionary of rules where keys are suffixes to
+                                 delete and values are suffixes to add. For word generation,
+                                 we use the values (suffixes to add) to create new forms.
+
+    Returns:
+        list of str: A list of generated word forms.
+    """
+    # Normalize the root to lowercase
+    normalized_root = root.lower()
+    generated_forms = []
+
+    print(f"Generating word forms for the root: '{normalized_root}'")
+    # For generation, we use the 'add_suffix' part of the rules
+    for add_suffix in set(add_delete_table.values()):
+        # Exclude empty strings to avoid adding nothing
+        if add_suffix:
+            new_word = normalized_root + add_suffix
+            generated_forms.append(new_word)
+            print(f"  - Generated form: '{new_word}' by adding suffix '{add_suffix}'")
+
+    return generated_forms
+
+# Main part of the program
+if __name__ == "__main__":
+    # A simple, hard-coded add-delete table for common English suffixes
+    # Note: The keys (delete suffixes) are now for context; the values (add suffixes)
+    # are what we'll use to generate new words.
+    add_delete_table = {
+        "ing": "",    # running -> run
+        "es": "s",    # taxis -> taxis (corrected 'es' to 's' for simple plural)
+        "s": "s",     # cats -> cats
+        "ed": "ed",   # jumped -> jumped
+        "ies": "y",   # flies -> fly
+        "ly": "ly",   # happily -> happily
+    }
+    
+    # Updated the table for generating purposes, the reverse is not always a direct inverse
+    generation_table = {
+        "s": "s",
+        "ed": "ed",
+        "ing": "ing",
+        "ly": "ly",
+        "er": "er" # Add a new suffix for demonstration
+    }
+
+    # Test words (roots)
+    roots_to_generate = ["jump", "cat", "happi"]
+    
+    print("--- Generating Word Forms ---")
+    for root in roots_to_generate:
+        generated_forms = generate_word_forms(root, generation_table)
+        print(f"Root word: '{root}' | Generated forms: {generated_forms}\n")
