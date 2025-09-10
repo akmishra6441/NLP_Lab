@@ -1,0 +1,24 @@
+The Role of Context
+In the Viterbi decoding model you're using, context is the most critical factor for accurate tagging. The model doesn't simply look at a single word in isolation; it leverages the preceding word's tag to make an informed decision about the current word's tag. This is known as the Markov assumption: the probability of a tag depends only on the tag that came immediately before it.
+
+This is explicitly handled in the calculate_hmm_matrices function, which computes the Transition Matrix (transition_probs). This matrix stores probabilities like P(current_tag | previous_tag).  For example, it learns that a determiner (DT) like "the" is highly likely to be followed by a noun (NN) or an adjective (JJ). This allows the model to resolve ambiguity. Consider the sentence "I saw a saw." Without context, it's impossible to tag the second "saw" correctly. But the Viterbi model, by considering that "a" (a DT) is almost always followed by a noun, can correctly tag the second "saw" as a NN.
+
+The Importance of Corpus Size
+The size of the training corpus is directly tied to the reliability of the transition and emission probabilities.
+
+Reliability of Probabilities: A larger corpus provides a more representative sample of the language. If your corpus is small, the calculated probabilities might not accurately reflect how words and tags are used in the real world. For example, if your small corpus only contains the phrase "went to school," the model might learn that the probability of IN (preposition) following VBD (verb, past tense) is 1.0, which is misleading and will lead to errors on a new sentence like "she went home." A larger corpus would show that other tags can also follow VBD.
+
+Handling Unseen Data: The pos_tagging_viterbi.py Canvas document demonstrates this with the "teacher" example. In a tiny corpus, the word "teacher" only appears with the tag NN. If you were to add a new tag like "NNP" (Proper Noun) for "Teacher," a small corpus might fail to capture this. In an even more problematic scenario, if your corpus never saw the word "teacher" at all, the emission probability P(teacher | NN) would be zero, making it impossible to tag that word correctly without smoothing techniques. A larger corpus reduces the chances of encountering a completely unseen word-tag pair, making the model more robust.
+
+
+The Role of Context
+In the Viterbi decoding model you're using, context is the most critical factor for accurate tagging. The model doesn't simply look at a single word in isolation; it leverages the preceding word's tag to make an informed decision about the current word's tag. This is known as the Markov assumption: the probability of a tag depends only on the tag that came immediately before it.
+
+This is explicitly handled in the calculate_hmm_matrices function, which computes the Transition Matrix (transition_probs). This matrix stores probabilities like P(current_tag | previous_tag).  For example, it learns that a determiner (DT) like "the" is highly likely to be followed by a noun (NN) or an adjective (JJ). This allows the model to resolve ambiguity. Consider the sentence "I saw a saw." Without context, it's impossible to tag the second "saw" correctly. But the Viterbi model, by considering that "a" (a DT) is almost always followed by a noun, can correctly tag the second "saw" as a NN.
+
+The Importance of Corpus Size
+The size of the training corpus is directly tied to the reliability of the transition and emission probabilities.
+
+Reliability of Probabilities: A larger corpus provides a more representative sample of the language. If your corpus is small, the calculated probabilities might not accurately reflect how words and tags are used in the real world. For example, if your small corpus only contains the phrase "went to school," the model might learn that the probability of IN (preposition) following VBD (verb, past tense) is 1.0, which is misleading and will lead to errors on a new sentence like "she went home." A larger corpus would show that other tags can also follow VBD.
+
+Handling Unseen Data: The pos_tagging_viterbi.py Canvas document demonstrates this with the "teacher" example. In a tiny corpus, the word "teacher" only appears with the tag NN. If you were to add a new tag like "NNP" (Proper Noun) for "Teacher," a small corpus might fail to capture this. In an even more problematic scenario, if your corpus never saw the word "teacher" at all, the emission probability P(teacher | NN) would be zero, making it impossible to tag that word correctly without smoothing techniques. A larger corpus reduces the chances of encountering a completely unseen word-tag pair, making the model more robust.
