@@ -1,0 +1,85 @@
+What is Morphology?
+Morphology is the study of the internal structure of words and the rules of how words are formed. In NLP, a key task related to morphology is morphological analysis, which involves breaking down a word into its base form (or "stem") and its affixes (prefixes and suffixes). For example, the word "running" is composed of the stem "run" and the suffix "ing."
+
+The Add-Delete Table
+The Add-Delete table is a simple, rule-based approach to morphological analysis. It is a data structure that stores common patterns of adding or deleting characters to transform words. This method is a form of stemming, which aims to reduce a word to its root form, even if the result isn't a proper word itself.
+
+The table is conceptually a collection of (add, delete) pairs. Each pair represents a transformation:
+
+Add: A string of characters that can be added to the end of a word.
+
+Delete: A string of characters that can be deleted from the end of a word.
+
+For example:
+
+The pair (ing, "") would represent a rule to remove the suffix "ing" (delete "ing", add nothing).
+
+The pair (s, "") would represent a rule to remove the plural suffix "s."
+
+A more sophisticated approach would store pairs of suffixes to be swapped, for example, deleting "ies" and adding "y" to convert "flies" to "fly."
+
+The core idea of the program is to use this pre-defined table to find the most probable or common transformation for a given word. For each rule in the table, it checks if the word ends with the delete part of the rule. If it does, it performs the transformation and returns the new, stemmed word.
+
+This approach is faster than complex statistical models but is limited by the rules you manually define. It's a great way to understand the core concept of morphological analysis.
+
+
+
+from collections import defaultdict
+
+def apply_add_delete_rules(word, add_delete_table):
+    """
+    Applies simple add-delete rules to a word to find its potential stem.
+
+    This is a basic, rule-based stemmer. For each rule in the table,
+    it checks if the word ends with the 'delete' part of the rule.
+    If it matches, it applies the transformation.
+
+    Args:
+        word (str): The word to be stemmed.
+        add_delete_table (dict): A dictionary of rules where keys are
+                                 suffixes to delete and values are suffixes to add.
+
+    Returns:
+        str: The stemmed word. If no rule matches, returns the original word.
+    """
+    # Normalize the word to lowercase
+    normalized_word = word.lower()
+    
+    # Iterate through the rules in the add_delete_table
+    for delete_suffix, add_suffix in add_delete_table.items():
+        # Check if the word ends with the suffix to be deleted
+        if normalized_word.endswith(delete_suffix):
+            # Apply the rule: remove the suffix and add the new one
+            stem = normalized_word[:-len(delete_suffix)] + add_suffix
+            print(f"Applying rule: Delete '{delete_suffix}', Add '{add_suffix}' -> '{stem}'")
+            return stem
+            
+    # If no rule matches, return the original word
+    return normalized_word
+
+# Main part of the program
+if __name__ == "__main__":
+    # A simple, hard-coded add-delete table for common English suffixes
+    # This is not exhaustive, but demonstrates the concept.
+    add_delete_table = {
+        "ing": "",    # running -> run
+        "es": "",     # taxes -> tax
+        "s": "",      # cats -> cat
+        "ed": "",     # jumped -> jump
+        "ies": "y",   # flies -> fly
+        "ly": "",     # happily -> happy
+    }
+    
+    # Test words
+    words_to_stem = ["running", "cats", "flies", "happily", "jumping"]
+    
+    print("--- Applying Morphological Rules ---")
+    for word in words_to_stem:
+        stemmed_word = apply_add_delete_rules(word, add_delete_table)
+        print(f"Original word: '{word}' | Stemmed word: '{stemmed_word}'\n")
+
+    # Example of a word that doesn't match any rule
+    unmatched_word = "beautiful"
+    print("--- Testing a word with no matching rule ---")
+    stemmed_unmatched = apply_add_delete_rules(unmatched_word, add_delete_table)
+    print(f"Original word: '{unmatched_word}' | Stemmed word: '{stemmed_unmatched}'")
